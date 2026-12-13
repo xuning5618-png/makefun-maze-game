@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Lantern Labyrinth — a maze game</title>
+<style>
+  :root{
+    --ink:#f3e9d2; --dim:#b8a888; --gold:#f5c451; --ember:#ff9a3c;
+    --panel:#171310; --panel2:#221b14; --line:#3d2f1e; --red:#ff6b5e; --teal:#5ee0c8;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:#0a0806;color:var(--ink);
+    font-family:Georgia,'Times New Roman',serif; overflow:hidden; height:100%}
+  #app{display:flex; height:100vh; height:100dvh}
+  /* ---------- side panel ---------- */
+  #side{width:248px; flex:0 0 248px; background:linear-gradient(180deg,#1c150e,#120d08);
+    border-right:1px solid var(--line); padding:16px 16px 12px; display:flex; flex-direction:column; gap:12px; z-index:5}
+  #side h1{font-size:23px; margin:0; letter-spacing:.5px; color:var(--gold); font-weight:normal}
+  #side h1 .lamp{text-shadow:0 0 14px var(--ember)}
+  #level-name{color:var(--dim); font-style:italic; font-size:14px; margin-top:-8px}
+  .stat{display:flex; justify-content:space-between; align-items:baseline; font-size:15px;
+    border-bottom:1px dotted #33271a; padding:3px 0}
+  .stat b{color:var(--gold); font-size:17px; font-variant-numeric:tabular-nums}
+  .stat .over{color:var(--red)!important}
+  #hearts{font-size:19px; letter-spacing:3px}
+  #hearts .lost{opacity:.22; filter:grayscale(1)}
+  #objective{font-size:14px; line-height:1.45; color:var(--ink); background:var(--panel2);
+    border:1px solid var(--line); border-radius:8px; padding:9px 11px; min-height:58px}
+  #objective .done{color:var(--teal)}
+  #minimap-wrap{text-align:center}
+  #minimap{background:#0d0a07; border:1px solid var(--line); border-radius:8px}
+  #minimap-cap{font-size:11px; color:var(--dim); letter-spacing:1.5px; text-transform:uppercase; margin-top:3px}
+  .btnrow{display:flex; gap:8px}
+  button{font-family:inherit; cursor:pointer; background:#2b2013; color:var(--ink);
+    border:1px solid #57452a; border-radius:8px; padding:9px 12px; font-size:15px; transition:all .15s}
+  button:hover{background:#3a2b17; border-color:var(--gold); color:#fff}
+  button.primary{background:linear-gradient(180deg,#b97e1e,#8a5c10); border-color:var(--gold);
+    color:#fff7e0; font-size:17px; padding:11px 22px; box-shadow:0 0 18px rgba(245,196,81,.25)}
+  button.primary:hover{box-shadow:0 0 26px rgba(245,196,81,.5)}
+  .btnrow button{flex:1}
+  #keys-hint{font-size:12px; color:var(--dim); line-height:1.7; margin-top:auto}
+  kbd{background:#2b2013; border:1px solid #57452a; border-bottom-width:2px; border-radius:4px;
+    padding:0 5px; font-family:inherit; font-size:11px; color:var(--ink)}
+  /* ---------- stage ---------- */
+  #stage{flex:1; position:relative; display:flex; align-items:center; justify-content:center;
+    background:radial-gradient(ellipse at 50% 45%, #1a130b 0%, #0a0806 70%)}
+  #game{display:block; border-radius:10px; box-shadow:0 0 60px rgba(0,0,0,.8), 0 0 0 1px #2e2113; touch-action:none}
+  #toast{position:absolute; top:22px; left:50%; transform:translateX(-50%) translateY(-8px);
+    background:rgba(23,17,10,.92); border:1px solid var(--gold); color:var(--ink);
+    padding:9px 20px; border-radius:999px; font-size:16px; opacity:0; pointer-events:none;
+    transition:all .3s; z-index:8; white-space:nowrap; box-shadow:0 6px 24px rgba(0,0,0,.6)}
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+  /* ---------- overlays ---------- */
+  .overlay{position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    background:rgba(6,4,2,.72); backdrop-filter:blur(3px); z-index:10; padding:18px}
+  .overlay.hidden{display:none}
+  .card{background:linear-gradient(180deg,#241a10,#171008); border:1px solid #6b532c; border-radius:16px;
+    padding:34px 44px; text-align:center; max-width:640px; width:100%;
+    box-shadow:0 24px 70px rgba(0,0,0,.85), inset 0 1px 0 rgba(245,196,81,.25); max-height:94%; overflow:auto}
+  .card h2{margin:0 0 6px; font-size:42px; font-weight:normal; color:var(--gold); letter-spacing:1px;
+    text-shadow:0 0 26px rgba(255,154,60,.45)}
+  .card h3{margin:0 0 14px; font-size:26px; font-weight:normal; color:var(--gold)}
+  .card p{color:var(--dim); line-height:1.6; font-size:15.5px; margin:8px 0}
+  .card .flame{font-size:52px; display:block; margin-bottom:2px; animation:flicker 1.6s infinite ease-in-out}
+  @keyframes flicker{0%,100%{transform:scale(1) rotate(-1.5deg)}50%{transform:scale(1.07) rotate(1.5deg)}}
+  .howto{text-align:left; margin:16px auto 6px; max-width:470px; font-size:15px; line-height:2; color:var(--ink)}
+  .card .btncol{display:flex; flex-direction:column; gap:10px; align-items:center; margin-top:20px}
+  .card .btncol button{min-width:250px}
+  #stars{font-size:54px; letter-spacing:10px; margin:6px 0 2px; color:#4a3a20}
+  #stars .lit{color:var(--gold); text-shadow:0 0 22px rgba(245,196,81,.8); display:inline-block; animation:pop .5s both}
+  @keyframes pop{0%{transform:scale(.2) rotate(-30deg); opacity:0}70%{transform:scale(1.35)}100%{transform:scale(1)}}
+  .scoregrid{display:flex; gap:26px; justify-content:center; margin:14px 0 4px; flex-wrap:wrap}
+  .scoregrid div b{display:block; font-size:24px; color:var(--gold); font-variant-numeric:tabular-nums}
+  .scoregrid div span{font-size:11px; color:var(--dim); letter-spacing:1.5px; text-transform:uppercase}
+  #level-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:18px 0 6px}
+  .lvl{padding:12px 4px 9px; border-radius:10px; font-size:19px; line-height:1.25}
+  .lvl small{display:block; font-size:11px; color:var(--dim); letter-spacing:.4px}
+  .lvl .st{color:var(--gold); font-size:13px; letter-spacing:2px; display:block; min-height:16px}
+  .lvl.locked{opacity:.35; cursor:not-allowed}
+  .lvl.locked:hover{background:#2b2013; border-color:#57452a; color:var(--ink)}
+  /* ---------- d-pad (touch) ---------- */
+  #dpad{position:absolute; right:16px; bottom:16px; z-index:7; display:none;
+    grid-template-columns:52px 52px 52px; grid-template-rows:52px 52px 52px; gap:5px}
+  #dpad button{font-size:20px; padding:0; background:rgba(43,32,19,.78); border-radius:12px; touch-action:none}
+  #dpad .up{grid-column:2} #dpad .left{grid-column:1; grid-row:2}
+  #dpad .right{grid-column:3; grid-row:2} #dpad .down{grid-column:2; grid-row:3}
+  body.touch #dpad{display:grid}
+  @media (max-width:760px){
+    #side{width:150px; flex-basis:150px; padding:10px}
+    #side h1{font-size:17px} #keys-hint{display:none} #objective{font-size:12px}
+    .card{padding:22px 18px} .card h2{font-size:30px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <h1><span class="lamp">🏮</span> Lantern<br>Labyrinth</h1>
+    <div id="level-name">—</div>
+    <div class="stat"><span>⏱ Time</span><b id="stat-time">0:00</b></div>
+    <div class="stat"><span>🎯 Par</span><b id="stat-par">—</b></div>
+    <div class="stat"><span>🔑 Keys</span><b id="stat-keys">0 / 1</b></div>
+    <div class="stat"><span>💎 Gems</span><b id="stat-gems">0 / 0</b></div>
+    <div class="stat"><span>⭐ Score</span><b id="stat-score">0</b></div>
+    <div class="stat"><span>Hearts</span><span id="hearts"></span></div>
+    <div id="objective">Find the key, then reach the glowing door.</div>
+    <div id="minimap-wrap">
+      <canvas id="minimap" width="196" height="132"></canvas>
+      <div id="minimap-cap">explored map</div>
+    </div>
+    <div class="btnrow">
+      <button id="btn-pause" title="Pause (Esc)">⏸ Pause</button>
+      <button id="btn-restart" title="Restart level (R)">↻ Retry</button>
+      <button id="btn-mute" title="Mute (M)">🔊</button>
+    </div>
+    <div id="keys-hint">
+      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>←↑↓→</kbd> move<br>
+      <kbd>Shift</kbd> dash · <kbd>Esc</kbd> pause · <kbd>R</kbd> retry<br>
+      <kbd>M</kbd> mute · swipe or D-pad on touch
+    </div>
+  </aside>
+
+  <main id="stage">
+    <canvas id="game" width="960" height="640"></canvas>
+    <div id="toast"></div>
+
+    <div id="dpad">
+      <button class="up" data-dir="up" aria-label="up">▲</button>
+      <button class="left" data-dir="left" aria-label="left">◀</button>
+      <button class="right" data-dir="right" aria-label="right">▶</button>
+      <button class="down" data-dir="down" aria-label="down">▼</button>
+    </div>
+
+    <div class="overlay" id="ov-title">
+      <div class="card">
+        <span class="flame">🏮</span>
+        <h2>Lantern Labyrinth</h2>
+        <p>Twelve lightless mazes. One small lantern. Keys to find, gems to
+           gather, and stone sentries that hunt by lantern-light.</p>
+        <div class="howto">
+          🗝️ Collect every <b>key</b> to unlock the glowing door<br>
+          💎 Grab <b>gems</b> for score — clear them all for a star<br>
+          🗿 <b>Sentries</b> chase you inside their sight — break line of sight!<br>
+          ⏱️ Beat <b>par time</b> for the third star · <kbd>Shift</kbd> to dash
+        </div>
+        <div class="btncol">
+          <button class="primary" id="btn-start">▶ &nbsp;Enter the labyrinth</button>
+          <button id="btn-levels">🗺️ &nbsp;Choose a level</button>
+          <button id="btn-how">📜 &nbsp;How to play</button>
+        </div>
+        <p id="career" style="font-size:13px"></p>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="ov-how">
+      <div class="card">
+        <h3>📜 How to play</h3>
+        <div class="howto">
+          🏃 Move with <kbd>WASD</kbd>, arrow keys, swipe, or the D-pad<br>
+          💨 Hold <kbd>Shift</kbd> to dash — fast, but sentries spot you sooner<br>
+          🏮 Your lantern lights only a few corridors; deeper levels burn lower<br>
+          🧭 The side map fills in where you have walked; your trail glows faintly<br>
+          🗿 A sentry that touches you costs a heart and sends you to the entrance<br>
+          ❤️ Three hearts per level. Lose them all and the lantern goes out<br>
+          ⭐ Stars: finish · beat par time · collect every gem
+        </div>
+        <div class="btncol"><button class="primary" id="btn-how-back">Back</button></div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="ov-levels">
+      <div class="card">
+        <h3>🗺️ Choose a level</h3>
+        <div id="level-grid"></div>
+        <div class="btncol"><button id="btn-levels-back">Back</button></div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="ov-pause">
+      <div class="card">
+        <h3>⏸ Paused</h3>
+        <p>The lantern waits with you.</p>
+        <div class="btncol">
+          <button class="primary" id="btn-resume">▶ Resume</button>
+          <button id="btn-pause-restart">↻ Restart level</button>
+          <button id="btn-pause-levels">🗺️ Level select</button>
+          <button id="btn-pause-title">🏠 Title screen</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="ov-complete">
+      <div class="card">
+        <h3 id="complete-title">Level complete!</h3>
+        <div id="stars">☆☆☆</div>
+        <div class="scoregrid">
+          <div><b id="c-time">0:00</b><span>time</span></div>
+          <div><b id="c-gems">0</b><span>gems</span></div>
+          <div><b id="c-score">0</b><span>score</span></div>
+          <div><b id="c-best">—</b><span>best time</span></div>
+        </div>
+        <p id="complete-note"></p>
+        <div class="btncol">
+          <button class="primary" id="btn-next">Next level ▶</button>
+          <button id="btn-replay">↻ Replay for stars</button>
+          <button id="btn-complete-levels">🗺️ Level select</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="ov-over">
+      <div class="card">
+        <span class="flame">🕯️</span>
+        <h3>The lantern goes out…</h3>
+        <p id="over-note">The sentries got you three times.</p>
+        <div class="btncol">
+          <button class="primary" id="btn-retry">↻ Try again</button>
+          <button id="btn-over-levels">🗺️ Level select</button>
+          <button id="btn-over-title">🏠 Title screen</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="ov-victory">
+      <div class="card">
+        <span class="flame">🌅</span>
+        <h3>You carried the light through!</h3>
+        <p id="victory-note"></p>
+        <div class="scoregrid">
+          <div><b id="v-stars">0 / 36</b><span>stars</span></div>
+          <div><b id="v-score">0</b><span>total score</span></div>
+        </div>
+        <div class="btncol">
+          <button class="primary" id="btn-victory-levels">🗺️ Replay levels for stars</button>
+          <button id="btn-victory-title">🏠 Title screen</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="src/maze.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
