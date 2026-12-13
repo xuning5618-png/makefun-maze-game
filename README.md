@@ -1,6 +1,8 @@
 # Lantern Labyrinth
 
-[![make.fun](https://make.fun/badge/best-maze-game-20261212-1200.svg)](https://make.fun/bounty/best-maze-game-20261212-1200)
+[![make.fun · best-maze-game-20261212-1200](https://make.fun/badge/best-maze-game-20261212-1200.svg)](https://make.fun/bounty/best-maze-game-20261212-1200?utm_source=github&utm_medium=readme&utm_campaign=best-maze-game-20261212-1200)
+[![rank](https://make.fun/badge/best-maze-game-20261212-1200/xuning5618-png/makefun-maze-game/rank.svg)](https://make.fun/bounty/best-maze-game-20261212-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-maze-game-20261212-1200)
+[![reward](https://make.fun/badge/best-maze-game-20261212-1200/xuning5618-png/makefun-maze-game/reward.svg)](https://make.fun/bounty/best-maze-game-20261212-1200?utm_source=github&utm_medium=readme&utm_campaign=best-maze-game-20261212-1200)
 
 A complete maze game that plays offline in a desktop or mobile browser.
 Twelve lightless, procedurally generated labyrinths, one small lantern,
